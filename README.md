@@ -1,7 +1,7 @@
 # CF 优选IP · GitHub 自动抓取版
 
 用 GitHub Actions 每 2 小时自动抓取 CleanIP 的 CF 优选 IP 列表，
-存成仓库里的 `美国.txt`，内容变了才提交，固定链接永远指向最新版。
+存成仓库里的 `三网优选.txt`，内容变了才提交，固定链接永远指向最新版。
 
 数据来源：https://cleanip.io/api/cf-best-ip?format=txt
 
@@ -10,13 +10,13 @@
 推荐用这个（GitHub 官方直链，更新最及时）：
 
 ```
-https://raw.githubusercontent.com/liaowan001/cf-best-ip/main/%E7%BE%8E%E5%9B%BD.txt
+https://raw.githubusercontent.com/liaowan001/cf-best-ip/main/%E4%B8%89%E7%BD%91%E4%BC%98%E9%80%89.txt
 ```
 
 备用（jsDelivr CDN，速度快但有缓存，更新可能慢几小时）：
 
 ```
-https://cdn.jsdelivr.net/gh/liaowan001/cf-best-ip@main/%E7%BE%8E%E5%9B%BD.txt
+https://cdn.jsdelivr.net/gh/liaowan001/cf-best-ip@main/%E4%B8%89%E7%BD%91%E4%BC%98%E9%80%89.txt
 ```
 
 ## 怎么改抓取频率 / 来源网址
