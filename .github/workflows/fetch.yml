@@ -1,0 +1,30 @@
+name: 定时抓取 CF 优选IP
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取出仓库
+        uses: actions/checkout@v4
+
+      - name: 抓取最新内容
+        run: |
+          curl -fsSL --retry 3 "https://cleanip.io/api/cf-best-ip?format=txt" -o "三网优选.txt.tmp"
+          test -s "三网优选.txt.tmp"
+          mv "三网优选.txt.tmp" "三网优选.txt"
+
+      - name: 内容有变化才提交
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "三网优选.txt"
+          git diff --cached --quiet || git commit -m "更新优选IP $(date -u '+%Y-%m-%d %H:%M UTC')"
+          git push
