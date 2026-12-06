@@ -23,6 +23,8 @@
   TOP_N        主域名写入 IP 个数，默认 10
   TOP_CARRIER  每个运营商子域名写入 IP 个数，默认 5
   PUSH_CARRIER 是否维护运营商子域名，默认 1（开），设 0 关闭
+  ONLY_CARRIER 只维护某一家运营商时填它的前缀或中文名（lt/yd/dx 或 联通/移动/电信）；
+               填了之后：只同步该运营商子域名，主域名和其他运营商子域名的 A 记录会被清空
   DRY_RUN      设 1 时只打印将要写入的 IP，不真的改 DNS（本地自检用）
 """
 
@@ -143,21 +145,47 @@ def main():
         return 0
     print(f"共解析到 {len(entries)} 个去重 IP")
 
-    targets = [(dns_name or "cf.example.com（示例）", pick(entries, top_n))]
-    if push_carrier:
-        for carrier, prefix in CARRIERS.items():
-            sub = f"{prefix}.{dns_name}" if dns_name else f"{prefix}.cf.example.com（示例）"
-            targets.append((sub, pick(entries, top_carrier, carrier)))
+    # 只维护一家运营商模式：ONLY_CARRIER 可填前缀（lt）或中文名（联通）
+    only_raw = os.environ.get("ONLY_CARRIER", "").strip()
+    only_carrier = None
+    only_prefix = None
+    if only_raw:
+        for cname, prefix in CARRIERS.items():
+            if only_raw in (cname, prefix):
+                only_carrier, only_prefix = cname, prefix
+        if only_prefix is None:
+            print(f"ONLY_CARRIER={only_raw} 不认识（可填 lt/yd/dx 或 联通/移动/电信），按未设置处理")
+
+    base = dns_name or "cf.example.com（示例）"
+    targets = []
+    cleanups = []
+    if only_prefix:
+        targets.append((f"{only_prefix}.{base}",
+                        pick(entries, top_carrier, only_carrier)))
+        cleanups.append(base)
+        for prefix in CARRIERS.values():
+            if prefix != only_prefix:
+                cleanups.append(f"{prefix}.{base}")
+    else:
+        targets.append((base, pick(entries, top_n)))
+        if push_carrier:
+            for carrier, prefix in CARRIERS.items():
+                targets.append((f"{prefix}.{base}",
+                                pick(entries, top_carrier, carrier)))
 
     if not dry_run and not all([token, zone_id, dns_name]):
         print("还没配置 CF_API_TOKEN / CF_ZONE_ID / CF_DNS_NAME 这三个 Secret，本次只展示计划、不推送。")
         for name, ips in targets:
             print(f"[{name}] 将写入：{', '.join(ips)}")
+        for name in cleanups:
+            print(f"[{name}] 将清空全部 A 记录")
         return 0
 
     for name, ips in targets:
         if ips:
             sync_records(zone_id, token, name, ips, dry_run=dry_run)
+    for name in cleanups:
+        sync_records(zone_id, token, name, [], dry_run=dry_run)
     print("全部完成")
     return 0
 
